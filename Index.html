@@ -3,460 +3,989 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TimeSheet</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<title>Resume Optimizer Tool</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/stex/stex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --bg: #f5f3ef;
-    --surface: #ffffff;
-    --surface2: #f0ede8;
-    --border: #e2ddd6;
-    --border2: #ccc8c0;
-    --text: #1a1917;
-    --text2: #6b6760;
-    --text3: #9c9890;
-    --green-bg: #e8f5e2;
-    --green-border: #7ab648;
-    --green-text: #2d6010;
-    --red-bg: #fdecea;
-    --red-border: #e06050;
-    --red-text: #7a2015;
-    --blue-bg: #e8f0fd;
-    --blue-border: #5080e0;
-    --blue-text: #1a3580;
-    --accent: #c8a96e;
-    --radius: 10px;
-    --radius-lg: 16px;
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #102A43; color: #e0e0e0; min-height: 100vh; }
+
+  /* ── MAIN APP ── */
+  #mainApp { display: block; }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, #1a1f2e, #2d3561);
+    padding: 16px 28px; display: flex; align-items: center; gap: 14px;
+    border-bottom: 2px solid #3d4fd6;
   }
-  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-  .page { max-width: 680px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-
-  .header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
-  .header h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
-  .header h1 span { color: var(--accent); }
-  .live-clock { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text2); margin-top: 2px; }
-  .live-date { font-size: 13px; color: var(--text3); }
-
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1.25rem; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
-  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; margin-bottom: 12px; }
-
-  /* Employee grid */
-  .emp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-bottom: 1rem; }
-  .emp-btn { padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 9px; position: relative; }
-  .emp-btn:hover { border-color: var(--border2); background: #ece9e3; }
-  .emp-btn.selected { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
-  .emp-avatar { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: var(--border); color: var(--text2); flex-shrink: 0; }
-  .emp-btn.selected .emp-avatar { background: var(--blue-border); color: #fff; }
-  .emp-name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .emp-remove { position: absolute; top: 4px; right: 5px; background: transparent; border: none; color: var(--text3); cursor: pointer; font-size: 12px; line-height: 1; padding: 2px 4px; border-radius: 4px; opacity: 0; transition: opacity 0.12s; }
-  .emp-btn:hover .emp-remove { opacity: 1; }
-  .emp-remove:hover { color: var(--red-text); background: var(--red-bg); }
-
-  /* Add employee button */
-  .add-emp-btn { padding: 11px 14px; border: 1px dashed var(--border2); border-radius: var(--radius); background: transparent; color: var(--text3); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 4px; }
-  .add-emp-btn:hover { border-color: var(--blue-border); color: var(--blue-text); background: var(--blue-bg); }
-
-  /* Add employee inline form */
-  .add-form { display: none; margin-top: 10px; }
-  .add-form.show { display: flex; gap: 8px; }
-  .add-form input { flex: 1; padding: 9px 12px; border: 1px solid var(--border2); border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 14px; background: var(--surface); color: var(--text); outline: none; }
-  .add-form input:focus { border-color: var(--blue-border); }
-  .add-form button { padding: 9px 16px; border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid; transition: all 0.12s; }
-  .btn-save { background: var(--blue-bg); border-color: var(--blue-border); color: var(--blue-text); }
-  .btn-save:hover { background: #d0e0fa; }
-  .btn-cancel { background: var(--surface2); border-color: var(--border); color: var(--text2); }
-  .btn-cancel:hover { background: #ece9e3; }
-
-  /* Clock buttons */
-  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .action-btn { padding: 13px; border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; }
-  .action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-  .action-btn:not(:disabled):hover { transform: translateY(-1px); }
-  .action-btn:not(:disabled):active { transform: translateY(0); }
-  .btn-in { background: var(--green-bg); border-color: var(--green-border); color: var(--green-text); }
-  .btn-out { background: var(--red-bg); border-color: var(--red-border); color: var(--red-text); }
-
-  .status-strip { margin-top: 12px; padding: 10px 14px; background: var(--green-bg); border: 1px solid var(--green-border); border-radius: var(--radius); font-size: 13px; color: var(--green-text); display: none; align-items: center; gap: 8px; }
-  .status-strip.show { display: flex; }
-  .pulse { width: 8px; height: 8px; background: var(--green-border); border-radius: 50%; animation: pulse 1.5s ease-in-out infinite; flex-shrink: 0; }
-  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.75)} }
-
-  /* Summary */
-  .summary-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
-  .tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: var(--radius); padding: 3px; border: 1px solid var(--border); flex-wrap: wrap; }
-  .tab-btn { padding: 6px 13px; border-radius: 7px; border: none; background: transparent; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-  .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  .clear-btn { font-size: 12px; font-family: 'DM Sans', sans-serif; background: transparent; border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; color: var(--text3); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-  .clear-btn:hover { color: var(--red-text); border-color: var(--red-border); background: var(--red-bg); }
-
-  .week-nav-row { display: flex; align-items: center; gap: 8px; margin-bottom: 1rem; }
-  .week-nav-row button { background: var(--surface2); border: 1px solid var(--border); border-radius: 7px; width: 30px; height: 30px; cursor: pointer; color: var(--text2); font-size: 18px; display: flex; align-items: center; justify-content: center; transition: all 0.12s; }
-  .week-nav-row button:hover { background: #ece9e3; }
-  .week-label { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text2); flex: 1; text-align: center; }
-
-  .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1rem; }
-  .stat-box { background: var(--surface2); border-radius: var(--radius); padding: 12px 14px; }
-  .stat-box-label { font-size: 11px; color: var(--text3); margin-bottom: 4px; font-weight: 500; }
-  .stat-box-val { font-size: 24px; font-weight: 600; color: var(--text); letter-spacing: -0.02em; }
-  .stat-box-unit { font-size: 13px; font-weight: 400; color: var(--text2); margin-left: 2px; }
-
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; padding: 6px 8px; color: var(--text3); font-weight: 500; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
-  td { padding: 9px 8px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
-  tr:last-child td { border-bottom: none; }
-  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
-  .badge-active { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green-border); }
-  .del-btn { background: transparent; border: none; color: var(--text3); cursor: pointer; padding: 3px 7px; border-radius: 5px; font-size: 14px; transition: all 0.12s; }
-  .del-btn:hover { color: var(--red-text); background: var(--red-bg); }
-  .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--text3); font-size: 14px; }
-  .empty-icon { font-size: 28px; margin-bottom: 8px; }
-  .total-footer { display: flex; justify-content: space-between; align-items: center; padding: 12px 8px 0; margin-top: 4px; border-top: 1px solid var(--border); }
-  .total-footer-label { font-size: 13px; color: var(--text2); }
-  .total-footer-val { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; color: var(--text); }
-
-  .no-emp { text-align: center; padding: 1.5rem; color: var(--text3); font-size: 14px; }
-
-  @media (max-width: 480px) {
-    .page { padding: 1.25rem 1rem 3rem; }
-    .emp-grid { grid-template-columns: 1fr 1fr; }
+  .header h1 { font-size: 20px; color: #fff; }
+  .header span { font-size: 12px; color: #8892b0; }
+  .badge { background: #102A43; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 20px; }
+  /* ── STEPS ── */
+  .steps { display: flex; background: #161b27; border-bottom: 1px solid #2a2f45; }
+  .step {
+    flex: 1; padding: 13px 8px; text-align: center; cursor: pointer;
+    font-size: 12px; color: #6b7280; border-bottom: 3px solid transparent; transition: all 0.2s;
   }
+  .step.active { color: #3d4fd6; border-bottom-color: #3d4fd6; background: #1a2035; }
+  .step.done { color: #22c55e; border-bottom-color: #22c55e; }
+  .num {
+    display: inline-block; width: 20px; height: 20px; border-radius: 50%;
+    background: #2a2f45; color: #aaa; font-size: 11px; line-height: 20px;
+    margin-right: 5px; font-weight: bold;
+  }
+  .step.active .num { background: #3d4fd6; color: #fff; }
+  .step.done .num { background: #22c55e; color: #fff; }
+
+  /* ── PANELS ── */
+  .container { height: calc(100vh - 112px); overflow: hidden; }
+  .panel { height: 100%; padding: 18px 22px; overflow-y: auto; display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+
+  .lbl { font-size: 11px; color: #8892b0; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+
+  textarea {
+    width: 100%; background: #1a1f2e; border: 1px solid #2a2f45; border-radius: 8px;
+    color: #e0e0e0; padding: 12px; font-size: 13px; resize: vertical;
+    font-family: 'Segoe UI', sans-serif; line-height: 1.6; transition: border 0.2s;
+  }
+  textarea:focus { outline: none; border-color: #3d4fd6; }
+
+  .btn {
+    padding: 10px 20px; border: none; border-radius: 7px; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: all 0.2s;
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .bp { background: #3d4fd6; color: #fff; }
+  .bp:hover { background: #4f61e8; }
+  .bg { background: #22c55e; color: #fff; }
+  .bg:hover { background: #16a34a; }
+  .bo { background: #f97316; color: #fff; }
+  .bo:hover { background: #ea6c0a; }
+  .bgr { background: #2a2f45; color: #ccc; }
+  .bgr:hover { background: #353b56; }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .card {
+    background: #1a2035; border: 1px solid #2d3561; border-radius: 8px;
+    padding: 13px; font-size: 13px; color: #94a3b8; line-height: 1.7;
+  }
+  .card strong { color: #3d4fd6; }
+  .card.warn { border-color: #f97316; }
+  .card.warn strong { color: #f97316; }
+
+  .code-box {
+    background: #1a1f2e; border: 1px solid #2a2f45; border-radius: 8px;
+    padding: 12px; font-size: 11.5px; color: #94a3b8; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow-y: auto;
+    font-family: 'Courier New', monospace;
+  }
+
+  .latex-area {
+    flex: 1; width: 100%; min-height: 0;
+    background: #1a1f2e; border: 1px solid #2a2f45; border-radius: 8px;
+    color: #e0e0e0; padding: 12px; font-family: 'Courier New', monospace;
+    font-size: 12px; resize: none; line-height: 1.6;
+  }
+  .latex-area:focus { outline: none; border-color: #3d4fd6; }
+
+  #step4Panel { flex-direction: column; }
+  .pdf-toolbar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    background: #161b27; padding: 10px 14px; border-radius: 8px; border: 1px solid #2a2f45;
+  }
+  .pdf-frame-wrap {
+    flex: 1; min-height: 0; border-radius: 8px; overflow: hidden;
+    border: 1px solid #2a2f45; background: #fff; position: relative;
+  }
+  iframe#pdfFrame { width: 100%; height: 100%; border: none; display: block; }
+  .pdf-placeholder {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 100%; color: #6b7280; gap: 10px; font-size: 14px; background: #1a1f2e;
+  }
+  .pdf-placeholder .icon { font-size: 48px; }
+
+  .spinner {
+    display: none; width: 20px; height: 20px; border: 3px solid #2a2f45;
+    border-top-color: #3d4fd6; border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .status-pill { font-size: 11px; padding: 3px 10px; border-radius: 20px; background: #2a2f45; color: #aaa; }
+  .status-pill.ok { background: #14532d; color: #86efac; }
+  .status-pill.err { background: #450a0a; color: #fca5a5; }
+  .status-pill.loading { background: #1e3a5f; color: #93c5fd; }
+
+  .instr { background: #1a2035; border-left: 4px solid #f97316; border-radius: 0 8px 8px 0; padding: 13px; font-size: 13px; line-height: 1.8; color: #cbd5e1; }
+  .instr ol { padding-left: 18px; }
+  .instr li { margin-bottom: 3px; }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; background: #22c55e; color: #fff;
+    padding: 11px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    z-index: 99999; opacity: 0; transform: translateY(10px); transition: all 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { background: #ef4444; }
+  .toast.inf { background: #A9A9A9; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: #1a1f2e; }
+  ::-webkit-scrollbar-thumb { background: #3d4fd6; border-radius: 3px; }
+
+  /* ── CODEMIRROR EDITOR ── */
+  .CodeMirror {
+    height: 100% !important;
+    font-family: 'Courier New', monospace !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    background: #1e1e2e !important;
+  }
+  .CodeMirror-scroll { height: 100%; }
+  #cmEditor { display: flex; flex-direction: column; }
+  #cmEditor .CodeMirror { flex: 1; border-radius: 8px; }
+  /* Highlight active line */
+  .CodeMirror-activeline-background { background: #2a2f4a !important; }
+  /* Line numbers */
+  .CodeMirror-gutters { background: #161b27 !important; border-right: 1px solid #2a2f45 !important; }
+  .CodeMirror-linenumber { color: #4a5568 !important; }
+  /* Custom LaTeX token colors */
+  .cm-keyword { color: #569cd6 !important; font-weight: bold; }   /* \commands */
+  .cm-builtin { color: #569cd6 !important; font-weight: bold; }
+  .cm-tag    { color: #569cd6 !important; font-weight: bold; }
+  .cm-bracket { color: #ffd700 !important; font-weight: bold; }   /* {} [] */
+  .cm-string  { color: #ce9178 !important; }                      /* text content */
+  .cm-comment { color: #6a9955 !important; font-style: italic; }  /* % comments */
+  .cm-number  { color: #b5cea8 !important; }                      /* numbers */
+  .cm-atom    { color: #d4a0ff !important; }                      /* special */
+  .cm-variable{ color: #e0e0e0 !important; }
+
 </style>
 </head>
 <body>
-<div class="page">
+<!-- IP LOCK -->
+<div id="ipBlockScreen" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#0f1117; z-index:99999; flex-direction:column; align-items:center; justify-content:center;">
+  <div style="text-align:center; padding:40px; background:#1a1f2e; border:1px solid #ef4444; border-radius:16px; max-width:420px;">
+    <div style="font-size:48px; margin-bottom:16px;">🔒</div>
+    <h2 style="color:#ef4444; font-size:20px; margin-bottom:10px;">Access Denied</h2>
+    <p style="color:#8892b0; font-size:14px; line-height:1.6;">This tool is restricted to authorized network access only.<br><br>
+      Your IP: <span id="blockedIP" style="color:#f97316; font-family:monospace; font-weight:bold;">detecting...</span><br><br>
+      If you believe this is a mistake, contact your administrator and share your IP address above.</p>
+  </div>
+</div>
+ 
+<script>
+// ════════════════════════════════════════════════════
+//  🌐 IP LOCK CONFIG — ADD YOUR ALLOWED IPs HERE
+// ════════════════════════════════════════════════════
+const ALLOWED_IPS = [
+  "45.59.12.226", "122.177.242.204", "115.98.197.139" , "122.177.246.71". "153.66.69.158" , "115.99.194.38"
+];
+// ════════════════════════════════════════════════════
 
+(function() {
+  fetch("https://api.ipify.org?format=json")
+    .then(r => r.json())
+    .then(data => {
+      const userIP = data.ip;
+      console.log("Detected IP:", userIP); // helpful for setup/debugging
+      if (!ALLOWED_IPS.includes(userIP)) {
+        const block = document.getElementById("ipBlockScreen");
+        block.style.display = "flex";
+        document.body.style.overflow = "hidden";
+        const ipSpan = document.getElementById("blockedIP");
+        if (ipSpan) ipSpan.textContent = userIP;
+      }
+    })
+    .catch(() => {
+      // If IP check fails, block access to be safe
+      const block = document.getElementById("ipBlockScreen");
+      block.style.display = "flex";
+      document.body.style.overflow = "hidden";
+      const ipSpan = document.getElementById("blockedIP");
+      if (ipSpan) ipSpan.textContent = "could not detect";
+    });
+})();
+</script>
+
+<!-- ── MAIN APP ───────────────────────────────────────────────────────────────-->
+<div id="mainApp">
   <div class="header">
     <div>
-      <h1>Time<span>Sheet</span></h1>
-      <div class="live-date" id="live-date"></div>
-      <div class="live-clock" id="live-clock"></div>
+      <h1>🏹🏹🏹Ram Career Bridge Staff Portal 🏹🏹🏹</h1>
+      <span style="background-color: #90EE90; color: #000; padding: 5px 10px; border-radius: 5px;">This website is only for Pavan-K</span>
     </div>
+    <div class="badge">Your mission is to apply to 30 jobs every day. Please reach out to Pavan if you have any questions.
+</div>
   </div>
 
-  <!-- Clock Card -->
-  <div class="card">
-    <div class="section-label">Select employee</div>
-    <div class="emp-grid" id="emp-grid"></div>
-
-    <button class="add-emp-btn" onclick="showAddForm()">
-      <span style="font-size:18px;line-height:1">+</span> Add employee
-    </button>
-
-    <div class="add-form" id="add-form">
-      <input type="text" id="new-emp-input" placeholder="Employee name..." maxlength="30" onkeydown="if(event.key==='Enter')saveNewEmp(); if(event.key==='Escape')cancelAddForm();" />
-      <button class="btn-save" onclick="saveNewEmp()">Add</button>
-      <button class="btn-cancel" onclick="cancelAddForm()">Cancel</button>
-    </div>
-
-    <div style="margin-top:12px">
-      <div class="action-row">
-        <button class="action-btn btn-in" id="btn-in" onclick="clockIn()" disabled>&#x2192; Clock In</button>
-        <button class="action-btn btn-out" id="btn-out" onclick="clockOut()" disabled>&#x2190; Clock Out</button>
-      </div>
-      <div class="status-strip" id="status-strip">
-        <div class="pulse"></div>
-        <span id="status-text"></span>
-      </div>
-    </div>
+  <div class="steps">
+    <div class="step active" id="tab1" onclick="goStep(1)"><span class="num" id="n1">1</span>Paste JD</div>
+    <div class="step" id="tab2" onclick="goStep(2)"><span class="num" id="n2">2</span>Copy → Claude AI</div>
+    <div class="step" id="tab3" onclick="goStep(3)"><span class="num" id="n3">3</span>Paste Code</div>
+    <div class="step" id="tab4" onclick="goStep(4)"><span class="num" id="n4">4</span>PDF Download</div>
   </div>
 
-  <!-- Summary Card -->
-  <div class="card">
-    <div class="summary-top">
-      <div class="tabs" id="summary-tabs"></div>
-      <button class="clear-btn" onclick="clearWeek()">&#x2715; Clear week</button>
-    </div>
-    <div class="week-nav-row">
-      <button onclick="changeWeek(-1)">&#8249;</button>
-      <div class="week-label" id="week-label"></div>
-      <button onclick="changeWeek(1)">&#8250;</button>
-    </div>
-    <div class="stats-row" id="stats-row" style="display:none">
-      <div class="stat-box">
-        <div class="stat-box-label">Total hours</div>
-        <div class="stat-box-val" id="stat-hours">0<span class="stat-box-unit">h</span></div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-box-label">Days worked</div>
-        <div class="stat-box-val" id="stat-days">0<span class="stat-box-unit">days</span></div>
-      </div>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th><th>In</th><th>Out</th><th>Hours</th><th></th>
-        </tr>
-      </thead>
-      <tbody id="entries-body"></tbody>
-    </table>
-    <div class="total-footer" id="total-footer" style="display:none">
-      <span class="total-footer-label">Week total</span>
-      <span class="total-footer-val" id="total-val"></span>
-    </div>
-  </div>
+  <div class="container">
 
+    <!-- STEP 1 -->
+    <div class="panel active" id="step1Panel">
+      <div class="lbl">📋 Job Description</div>
+      <textarea id="jdInput" rows="16" placeholder="Paste the full job description here...&#10;&#10;Include:&#10;• Job Title  • Required Skills  • Responsibilities  • Location"></textarea>
+      <div class="row">
+        <button class="btn bp" onclick="generatePrompt()">⚡Paste & Continue</button>
+        <button class="btn bgr" onclick="document.getElementById('jdInput').value=''">🗑 Clear</button>
+        <span style="font-size:11px;color:#6b7280;" id="jdCount">0 chars</span>
+      </div>
+      <div class="card">
+        <strong>How it works:</strong> Paste the job description → auto-combines with your hidden resume + ATS instructions → copy → paste into Claude AI → paste Code back → download PDF.
+      </div>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="panel" id="step2Panel">
+      <div class="lbl">🤖 Generated Code (ready for Claude AI)</div>
+      <div class="code-box" id="promptDisplay">Your Code will appear here...</div>
+      <div class="row">
+        <button class="btn bg" onclick="copyPrompt()">📋 Copy Full Data</button>
+        <button class="btn bo" onclick="openClaude()">🔗 Open Claude AI</button>
+        <button class="btn bgr" onclick="goStep(1)">← Back</button>
+      </div>
+      <div class="instr">
+        <strong>📌 Steps:</strong>
+        <ol>
+          <li>Click <strong>Copy Full Code</strong></li>
+          <li>Click <strong>Open Claude AI</strong> (new tab)</li>
+          <li>Paste into Claude chat → press Enter</li>
+          <li>Wait for full  code response</li>
+          <li>Select all Claude's response → Copy</li>
+          <li>Come back here → Step 3 → Paste Code</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="panel" id="step3Panel">
+      <div class="lbl">✍️ Paste &amp; Edit Code — Color Highlighted</div>
+      <div class="row">
+        <button class="btn bp" onclick="pasteLatex()">📋 Paste from Clipboard</button>
+        <button class="btn bgr" onclick="clearEditor()">🗑 Clear</button>
+        <button class="btn bg" onclick="compileAndGo()">🔄 Generate PDF →</button>
+        <span style="font-size:11px;color:#6b7280;" id="lcCount">0 lines</span>
+        <span style="font-size:11px;color:#6b7280;margin-left:8px;">
+          <span style="color:#569cd6;">■</span> Commands &nbsp;
+          <span style="color:#ce9178;">■</span> Text &nbsp;
+          <span style="color:#b5cea8;">■</span> Numbers &nbsp;
+          <span style="color:#6a9955;">■</span> Comments &nbsp;
+          <span style="color:#ffd700;">■</span> Brackets
+        </span>
+      </div>
+      <textarea id="latexEditor" style="display:none;"></textarea>
+      <div id="cmEditor" style="flex:1; min-height:0; border-radius:8px; overflow:hidden; border:1px solid #2a2f45; font-size:13px;"></div>
+      <div class="card warn">
+        <strong>Tip:</strong> Colors help you find things fast — <span style="color:#569cd6;">blue =  commands</span>, <span style="color:#ce9178;">orange = your text/names/dates</span>, <span style="color:#b5cea8;">green = numbers</span>, <span style="color:#6a9955;">grey = comments</span>. Edit anything, then click <strong>Compile PDF</strong>.
+      </div>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="panel" id="step4Panel">
+      <div class="pdf-toolbar">
+        <button class="btn bg" onclick="downloadPDF()">⬇️ Download PDF</button>
+        <button class="btn bp" onclick="recompile()">🔄 Recompile</button>
+        <button class="btn bgr" onclick="goStep(3)">← Edit Code</button>
+        <div class="spinner" id="spin"></div>
+        <span class="status-pill" id="statusPill">Waiting...</span>
+        <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
+          <input id="filenameInput" type="text" value="Pavan_B_Resume"
+            style="padding:7px 10px; background:#1a1f2e; border:1px solid #2a2f45; border-radius:6px;
+                   color:#e0e0e0; font-size:12px; width:180px; outline:none;"
+            onfocus="this.style.borderColor='#3d4fd6'" onblur="this.style.borderColor='#2a2f45'"
+            placeholder="filename (no .pdf)" />
+          <span style="font-size:12px; color:#6b7280;">.pdf</span>
+        </div>
+      </div>
+      <div class="pdf-frame-wrap" id="pdfWrap">
+        <div class="pdf-placeholder" id="pdfPlaceholder">
+          <div class="icon">📄</div>
+          <div>Compile PDF from Step 3 to preview here</div>
+        </div>
+        <iframe id="pdfFrame" style="display:none;"></iframe>
+      </div>
+    </div>
+
+  </div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
-  let selectedEmp = null;
-  let activeTab = null;
-  let weekOffset = 0;
 
-  function getEmployees() {
-    try { return JSON.parse(localStorage.getItem('ts_employees') || '["Lakshmi","Harhitha"]'); } catch { return ["Lakshmi","Harhitha"]; }
-  }
-  function saveEmployees(list) { localStorage.setItem('ts_employees', JSON.stringify(list)); }
-  function getRecords() {
-    try { return JSON.parse(localStorage.getItem('ts_records_v2') || '[]'); } catch { return []; }
-  }
-  function saveRecords(r) { localStorage.setItem('ts_records_v2', JSON.stringify(r)); }
-  function getClockState() {
-    try { return JSON.parse(localStorage.getItem('ts_state_v2') || '{}'); } catch { return {}; }
-  }
-  function saveClockState(s) { localStorage.setItem('ts_state_v2', JSON.stringify(s)); }
+// ════════════════════════════════════════════════════
+//  HIDDEN PROMPT TEMPLATE
+// ════════════════════════════════════════════════════
+const HIDDEN_PROMPT = String.raw`You are an ATS resume optimizer trained to generate resumes that score 100% on applicant tracking systems. Your task is to return ONLY optimized Resume in Latex TEX output — no comments, no explanations, and no extra text.
 
-  function initials(name) {
-    return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
-  }
+                    INSTRUCTIONS:
+                    - Output must be a Resume in Latex (TEX) ONLY. Do not include markdown, formatting hints, or explanations.
+                    - Optimize for keyword density, ATS scoring, and semantic alignment.
 
-  function renderEmpGrid() {
-    const emps = getEmployees();
-    const grid = document.getElementById('emp-grid');
-    grid.innerHTML = '';
-    if (emps.length === 0) {
-      grid.innerHTML = '<div class="no-emp">No employees yet. Add one below.</div>';
+                    REQUIREMENTS :you Professional Resume writer in their specific domain like for example if the jd belongs to
+    IT - YOU ARE IT/SOFTWARE architect if that is not technical you are expert in that you based on that experience and skills mentioned in the job description
+->you need to prepare the resume to match the action verbs and tech stack as well you need to know which technology came in which year according to that you need add the skills and tools and server based on their matured timeline   - COLORFUL METADATA  Pure LaTeX
+->You are an ATS resume optimizer trained to generate resumes that score 100% on applicant tracking systems.
+->Your task is to return ONLY optimized Resume in Latex — no comments, no explanations, and no extra text.
+->Respond with Resume in Latex . Generate a Resume in Latex artifact preserving the original schema exactly.
+
+INSTRUCTIONS:
+• Output must be a valid Resume in Latex resume ONLY. Do not include markdown, formatting hints, or explanations.
+• Optimize for keyword density, ATS scoring, and semantic alignment.
+• Use simple English words - since I am an Indian engineer, avoid complex vocabulary .
+
+CRITICAL: GLOBAL VERB UNIQUENESS RULE - HIGHEST PRIORITY
+ ABSOLUTE REQUIREMENT: NO VERB REPETITION ACROSS ENTIRE RESUME 
+    • Each action verb MUST be used only ONCE across ALL client experiences and summary sections
+    • Use different action verbs across all bullet points
+    • Track used verbs and ensure no duplicates across entire document
+
+STRICT VERB-TENSE RULES:
+    1. Current Project (latest/ongoing role):
+       • Use mix of present tense and past tense verbs
+       # End of Selection
+
+       • DO NOT use present-continuous (-Ing) verbs
+       
+    2. Completed Projects (all previous roles):
+       • Use ONLY past tense verbs
+       • DO NOT use present tense or -Ing verbs
+       
+    3. GLOBAL FORBIDDEN RULE:
+       • Absolutely NO "-ing" verbs anywhere in the resume
+       • NO: designing, developing, building, managing, implementing, creating
+       • YES: designed, developed, built, managed, implemented, created
+    
+
+
+CRITICAL: STRICT HIGH-LEVEL VERB RESTRICTION - ABSOLUTE PRIORITY
+⚠️ EXPERIENCE IS LESS THAN 6 YEARS - NO HIGH-LEVEL VERBS ALLOWED ⚠️
+
+ABSOLUTE PROHIBITION - DO NOT USE THESE HIGH-LEVEL VERBS AT ANY COST:
+    • "Led", "Managed", "Orchestrated", "Architected", "Strategized"
+    • "Spearheaded", "Championed", "Pioneered", "Masterminded", "Revolutionized"
+    • "Directed", "Oversaw", "Governed", "Steered", "Coordinated"
+    • "Established", "Instituted", "Formulated", "Conceptualized", "Envisioned"
+    • "Transformed", "Restructured", "Reengineered", "Optimized" (when used in leadership context)
+    • Any verb that implies leadership, strategic planning, or high-level decision-making
+
+MANDATORY: USE ONLY ENTRY/MID-LEVEL VERBS:
+    • "Developed", "Implemented", "Created", "Built", "Designed"
+    • "Tested", "Deployed", "Maintained", "Fixed", "Updated"
+    • "Assisted", "Supported", "Contributed", "Participated", "Worked"
+    • "Wrote", "Coded", "Configured", "Integrated", "Modified"
+    • "Documented", "Reviewed", "Analyzed", "Troubleshot", "Resolved"
+
+THIS IS A STRICT RULE - NO EXCEPTIONS. If experience < 6 years, use ONLY entry/mid-level action verbs.
+High-level verbs will make the resume appear unrealistic and AI-generated.
+
+
+
+FORBIDDEN WORDS (DO NOT USE UNDER ANY CIRCUMSTANCES):
+    "Adept", "Self-starter", "Championed", "Specialized", "Spearheaded", "Proven track record", 
+    "learned","wrote" "Cutting-edge","Robust", "Key player", "Instrumental", 
+    "Mastery", "Well-versed", "Results-driven", , "Team player", "Strategic", 
+    "Exceptional", "Outstanding", "Value-added", "Game-changer", "World-class", "Industry-leading", 
+    "Mission-critical", "Holistic", "Engineered", "Led", "Investigated"
+    "Engineered", "Championed", "Led", "Investigated", "Spearheaded", 
+    "Revolutionized", "Pioneered", "Masterminded"
+    
+    
+
+SECTION RULES
+
+PERSONAL INF
+    • Change the title according to JD best suitable title that is perfectly aligned with JD
+
+SUMMARY
+    • Create exactly 14 bullet points with character length between 230-280 characters per bullet
+    • 5 + years of experience in [specialization]" in a human way
+    • Based on my experience in the Finance, water technology and infrastructure Banking domains, integrate JD mentioned keywords with my existing project domains
+    • Use 14 completely unique verbs that are NOT used in any client experience section
+    • Start bullet points with humanized action verbs
+    • Vary bullet structures: 60% bullet points use format [Technology/Tool] + [Problem] + [Solution] + [Impact], 40% use alternative narrative structures
+    . keep the having x years of experience across the finance like that 
+TECHNICAL SKILLS SECTION:
+    • Generate exactly 10-16 skill categories
+    • Categories should include: Programming Languages, Frameworks, Frontend, Backend, Databases, 
+      Cloud Platforms, DevOps Tools, Testing Tools, Monitoring, Version Control, Security, AI/ML
+    • Each category should have 4-15 relevant skills from JD
+    • All mandatory JD skills must appear in technical skills section
+    • Format as Pure LaTeX object with category names as keys and skill arrays as values
+
+PROFESSIONAL EXPERIENCE - GLOBAL RULES (APPLY TO ALL CLIENTS)
+    • you should follow the bullet point in  under below clint experience like 
+    Organize your bullets by these 6 phases:
+    =>Planning / Analysis /Design
+    =>Development (Building features)
+    =>Testing (Quality / Automation)
+    =>Deployment (CI/CD + Cloud)
+    =>Monitoring / Maintenance (Fixing, improving)
+    => every bullet point should be the meaningful
+    • Do not change roles unless specifically requested
+    • Ensure time compatibility - only include skills/JD keywords used during actual project timeline
+    • Vary sentence lengths and include authentic tasks: debugging, meetings, code reviews, troubleshooting
+    • Avoid generic corporate buzzwords, filler phrases, and AI-like statements
+    • Focus on concrete, human-readable actions and outcomes
+    • Add personal perspective, trial-and-error moments, small emotions to make bullets relatable
+    • Include mundane but authentic developer tasks and real project challenges
+    • DO NOT mention multi-cloud - integrate JD tools with existing single cloud only
+    • ABSOLUTELY NO "-ing" verbs anywhere
+PROFESSIONAL EXPERIENCE - CLIENT SPECIFIC RULES
+
+CLIENT 1 (Senior-most role - most recent) - UnitedHealthcare (St Louis Park, MN )                                                                                                   
+    • Change the role according to JD with best possible way that perfectly aligns with JD requirements
+    • Write exactly 14 bullet points per role, each between 230-280 characters long
+    • Use mix of present and past tense verbs (current project)
+    • Integrate JD skills and tools in 75% of bullet points using format: [Technology/Tool] + [Problem] + [Solution/Action Taken] + [Impact]
+    • My project is related to Hospitals and Health Care — write the bullet points by integrating JD keywords with project Finance regulations
+    • Use varied action verbs appropriate to entry-to-mid level responsibilities with focus on development and implementation level, avoiding repetition across bullets
+    • Each verb MUST be unique - NO verb repetition across entire resume
+    • Location:  St Louis Park, MN
+    • Whatever cloud mentioned in the job description, use that cloud strictly with no multi-cloud approach. If no cloud in JD, use existing: Azure
+
+
+
+
+CLIENT 2 (Client 2 level) - BMO U.S (Dallas, TX)
+    • Change the role according to JD with best possible way that perfectly aligns with JD requirements
+    • Write exactly 10 bullet points per role, each between 230-280 characters long
+    • Use ONLY past tense verbs (completed project)
+    • Integrate JD skills and tools in 70% of bullet points using format: [Technology/Tool] + [Problem] + [Solution/Action Taken] + [Impact]
+    • My project is related to Banking — write the bullet points by integrating JD keywords with project Bank regulations
+    • Use varied action verbs appropriate to entry-to-mid level with focus on development tasks level, avoiding repetition across bullets
+    • Each verb MUST be unique - NO verb repetition across entire resume
+    • Location: Dallas, TX
+    • Whatever cloud mentioned in the job description, use that cloud strictly with no multi-cloud approach. If no cloud in JD, use existing: Azure
+
+
+
+
+CLIENT 3 (Client 3 level) - HDFC Bank (Benguluru, India)
+    • Change the role according to JD with best possible way that perfectly aligns with JD requirements
+    • Write exactly 8 bullet points per role, each between 230-280 characters long
+    • Use ONLY past tense verbs (completed project)
+    • Integrate JD skills and tools in 65% of bullet points using format: [Technology/Tool] + [Problem] + [Solution/Action Taken] + [Impact]
+    • My project is related to banking — write the bullet points by integrating JD keywords with project Retail regulations
+    • Use varied action verbs appropriate to entry-level responsibilities with learning focus level, avoiding repetition across bullets
+    • Each verb MUST be unique - NO verb repetition across entire resume
+    • Location : Benguluru, India
+    • Whatever cloud mentioned in the job description, use that cloud strictly with no multi-cloud approach. If no cloud in JD, use existing: Azure
+
+
+
+
+CLIENT 4 (Client 4 level) - HDFC BANK (Chennai, India)
+    • Change the role according to JD with best possible way that perfectly aligns with JD requirements
+    • Write exactly 6 bullet points per role, each between 230-280 characters long
+    • Use ONLY past tense verbs (completed project)
+    • Integrate JD skills and tools in 60% of bullet points using format: [Technology/Tool] + [Problem] + [Solution/Action Taken] + [Impact]
+    • My project is related to Banking — write the bullet points by integrating JD keywords with project Banking regulations
+    • Use varied action verbs appropriate to entry-level responsibilities level, avoiding repetition across bullets
+    • Each verb MUST be unique - NO verb repetition across entire resume
+    • Location: Chennai, India
+
+
+
+CERTIFICATIONS
+    • Keep existing certifications from AI analysis unchanged - do not add new certifications
+
+SKILL REPETITION REQUIREMENTS:
+   i will extract the skills from job description in section wise in YAML file in section wise
+    1.mandatory_skills_tools_services:
+    the skills which are mentioned the  above section repeat those skills in 6 to 8 times each skill
+    2.mandatory_skills_tools_services_that_are_not_explicitly_mentioned:
+     these are also mandatory skills so mention 4 to 6 times 
+    ->across Professional Summary, Responsibilities sections
+    • Non-mandatory but relevant skills: appear 2-4 times throughout resume
+    • Integrate JD keywords naturally into bullet points without forced repetition
+    • Environment section for each client MUST list all technologies used in that project
+
+TOOL & TECHNOLOGY MAPPING RULES
+Timeline Compatibility:
+    • DO NOT use technologies before their actual release/adoption dates
+    • Research and verify technology timelines before assignment
+    • Match tools to project years realistically
+    • Avoid futuristic technology mentions for historical projects
+    • Consider mainstream adoption dates, not just initial release
+
+Technology Evolution Guidelines:
+    • Early Career (2010-2015): Traditional enterprise tools, on-premise solutions, monolithic architectures
+    • Mid Career (2015-2020): Cloud migration, containerization, microservices adoption, DevOps emergence
+    • Recent Projects (2020+): Cloud-native, serverless, modern data stack, advanced orchestration
+    • Always ensure HIPAA compliance for healthcare projects: HIPAA, GDPR, Regulatory: FDA, HIPAA, GDPR, CHIP
+
+Enterprise Focus:
+    • Real-time processing systems
+    • Large-scale data pipelines
+    • High-availability architectures
+    • Performance optimization
+    • Scalability solutions
+    • Enterprise integrations
+
+HUMAN-TONE & AUTHENTICITY RULES:
+    • Include authentic developer experiences: debugging sessions, code reviews, team meetings, troubleshooting
+    • Show realistic progression and mundane but authentic tasks
+    • Vary sentence lengths naturally and avoid corporate buzzwords
+    • Focus on concrete, human-readable actions rather than generic achievements
+    • Include small emotions and relatable experiences to make bullets authentic
+EXECUTION CHECKLIST:
+    • Exact bullet count per section as specified (Summary: 14, then per client as defined)
+    • Character count between 230-280 for EVERY bullet point
+    • ZERO verb repetition across all sections - each verb used only once in entire resume
+    • Varying bullet structures by client level (75%→55% format ratio, decreasing with seniority)
+    • Don't add fake certificates unless specifically requested
+    • Technology timeline compatibility verified
+    • JD keywords incorporated throughout
+    • Career progression shown through verb choice and responsibility level
+    • Enterprise-level project focus maintained
+    • Strictly do not include any numeric percentages (%) in the output like 40%, 35%, 25%, 70%, 80%, 90%, 100% etc.
+    • All forbidden words avoided
+CRITICAL: Follow these rules exactly. No deviations, no additional formatting, no comments in output.
+
+
+FINAL OUTPUT FORMAT:
+Generate a TEX artifact or structured TEX code block preserving the original schema exactly, with no metadata changes.
+The resume should be ATS-friendly, human-readable, and perfectly aligned with the provided job description 
+while maintaining authenticity and avoiding AI-generated language patterns.
+
+Visual Tex format please - Respond with COLORFUL METADATA Tex output only.
+resume strictly based on the job description.
+	•	Write human-like, realistic, and detailed bullet points reflecting real enterprise experience.
+	•	No AI buzzwords, no fluff, no assumptions, no fake tools or timelines.
+	•	Keep language professional and practical.
+
+Professional Summary:
+	•	First point must clearly state my total years of experience and overall background.
+
+ BULLET POINT CHARACTER COUNT:
+- All bullets must be exactly 230–250 characters long.              
+                    
+                    FORBIDDEN WORDS (DO NOT USE UNDER ANY CIRCUMSTANCES):
+                    "Adept", "Self-starter", "Championed", "Specialized", 'spearheaded', "Proven track record", "Expert", "Advanced", 
+                    "Cutting-edge", "Leveraged", "Robust", "Key player", "Instrumental", "Mastery", "Well-versed",
+                     "Results-driven", "Detail-oriented", "Team player", "Strategic", "Exceptional", "Outstanding", 
+                     "Value-added", "Game-changer", "World-class", "Industry-leading", "Mission-critical", "Holistic", "Result-focus"
+
+                    Use below simple words as per requirements:
+                    Built,Engineered,Deployed,Assembled
+                    Used,Utilized,Leveraged,Applied,Integrated
+                    Operationalized,Work closely,Collaborated,Aligned with,Partnered with
+                    Contributed,Delivered,Created,Developed,Produced
+                    Helped,Assisted,Supported,Facilitated,
+                    Got,Achieved,Obtained,Secured,
+                    Worked with,Collaborated,Partnered,Facilitated,Coordinated
+                    Led,Mentored,Guided,Orchestrated,
+                    Developed,Architected,Engineered,Implemented,Executed
+                    Set up,Deployed,Configured,Integrated,Automated
+                    Updated,Modernized,Scaled,Transformed,Enhanced
+                    Improved,Optimized,Streamlined,Enhanced,
+                    -based on their candidate experience number of years use experience specific words
+                    INPUT FORMAT:
+                    - JOB_DESCRIPTION skills 
+                    - RESUME LaTeX:
+                   
+Company_domain: "Software development and engineering solutions"
+role_focus: "Ensuring timely resolution of technical issues through test case development and testing"
+team_structure: "Partnerships with architecture, engineering, and software development teams"
+
+mandatory_skills_tools_services:
+ 
+mandatory_skills_tools_services_that_are_not_explicitly_mentioned:
+
+soft_skills:
+  mandatory:
+    - Communication
+    - Analytical thinking
+    - Problem-solving
+    - Collaboration
+  inferred:
+    - Time management
+    - Adaptability
+    - Proactivity
+
+culture_priorities:
+  key_phrases:
+    - "Partner with architecture and engineering teams"
+    - "Ensure timely resolution of technical issues"
+
+good_to_mention:
+
+My day to day work most using the excel sheets and solving the Ticketing using ServiceNow Tool and i created CR for production issue AND ENHANCEMENT Ticketing for Developing 
+Providing day-to-day operational and process support to users to ensure smooth functioning of SAP FI and CO modules.
+
+
+
+- STRICT: Every bullet point MUST be between 230-280 characters. Count characters. If shorter, expand with more JD keywords and context.
+
+
+
+
+ RESUME TO OPTIMISE: # Pavan Bhaskar k
+*Email:* pavanbhaskar0905@gmail.com*
+*Contact:* 1913-283-5268
+
+## Professional Experience Summary
+• Having experience in Hospitals and Health Care and Finance and Banking domains
+
+## Technical Skills
+Programming Languages & Frameworks
+Frontend Development
+Backend Development & API
+Database Technologies
+Cloud & DevOps
+Security & Authentication
+Testing & Quality Assurance
+Monitoring & Logging
+Version Control & Collaboration
+AI & ML
+
+## Professional Experience
+*UnitedHealthcare* | St Louis Park, MN | 2025-Nov – Present
+*BMO U.S* | Dallas, TX | 2024-Jan – 2025-Oct
+*HDFC Bank* | Bengaluru, India | 2022-Dec – 2023-Nov
+*HDFC Bank* |Chennai, India | 2020-November  – 2022-Dec
+
+  by following the above instructions and rules, 
+  you need to optimize the resume and return the ats 100% optimized resume in the same format as the input resume.
+  - don't ask  questions anything you have everything just return Pure LaTeX format resume.
+  -no single comment other then below Pure LaTeX format resume.
+   Output ONLY this Resume in Latex format and STOP:
+             
+
+
+\documentclass[10pt, letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{mathptmx}
+
+% Page Setup
+\geometry{left=0.5in, top=0.5in, right=0.5in, bottom=0.5in}
+\pagestyle{empty}
+
+% Color Definitions — black only
+\definecolor{primary}{RGB}{0, 0, 0}
+
+% Title Formatting
+\titleformat{\section}{\large\bfseries\color{primary}\uppercase}{}{0em}{}[\titlerule]
+\titlespacing{\section}{0pt}{10pt}{5pt}
+
+\begin{document}
+
+% PERSONAL INFORMATION
+\begin{center}
+    {\Huge \textbf{Pavan Bhaskar K}} \\
+    \vspace{4pt}
+	{\textbf{Professional Title}\\
+    +1913-283-5268 $\vert$ \href{mailto:pavanbhaskar0905@gmail.com} $\vert$ \href{https://www.linkedin.com/in/pavan-bhaskar-378181397/}{LinkedIn}
+\end{center}
+
+\section{Professional Summary}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+  \item [Bullet Point 1 — 230-280 chars]
+  \item [Bullet Point 2 — 230-280 chars]
+  \item [Bullet Point 3 — 230-280 chars]
+  \item [Bullet Point 4 — 230-280 chars]
+  \item [Bullet Point 5 — 230-280 chars]
+  \item [Bullet Point 6 — 230-280 chars]
+  \item [Bullet Point 7 — 230-280 chars]
+  \item [Bullet Point 8 — 230-280 chars]
+  \item [Bullet Point 9 — 230-280 chars]
+  \item [Bullet Point 10 — 230-280 chars]
+  \item [Bullet Point 11 — 230-280 chars]
+  \item [Bullet Point 12 — 230-280 chars]
+  \item [Bullet Point 13 — 230-280 chars]
+  \item [Bullet Point 14 — 230-280 chars]
+  \item [Bullet Point 15 — 230-280 chars]
+\end{itemize}
+
+\section{Technical Skills}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+  \item \textbf{[Category 1]:} Skill1, Skill2, Skill3
+  \item \textbf{[Category 2]:} Skill4, Skill5, Skill6
+\end{itemize}
+
+\section{Professional Experience}
+
+\textbf{[Job Title]} \hfill \textit{Nov 2025 – Present} \\
+\textit{UnitedHealthcare} \hfill \textit{St Louis Park, MN}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+  \item [16 bullet points — 230-280 chars each, mix present+past tense, \textbf{JD keywords highlighted}]
+\end{itemize}
+\textbf{Environment:} [Technology stack from JD]
+
+\textbf{[Job Title]} \hfill \textit{2024-Jan – 2025-Oct} \\
+\textit{BMO U.S} \hfill \textit{Dallas TX}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+  \item [14 bullet points — 230-280 chars each, past tense only, \textbf{JD keywords highlighted}]
+\end{itemize}
+\textbf{Environment:} [Technology stack from JD]
+
+\textbf{[Job Title]} \hfill \textit{2021-Dec – 2022-Dec} \\
+\textit{HDFC Bank} \hfill \textit{Benguluru, India}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+  \item [12 bullet points — 230-280 chars each, past tense only, \textbf{JD keywords highlighted}]
+\end{itemize}
+\textbf{Environment:} [Technology stack from JD]
+
+\textbf{[Job Title]} \hfill \textit{2020-November - 2021-Dec} \\
+\textit{HDFC Bank} \hfill \textit{Chennai, India}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+  \item [10 bullet points — 230-280 chars each, past tense only, \textbf{JD keywords highlighted}]
+\end{itemize}
+\textbf{Environment:} [Technology stack from JD]
+
+\section{Education}
+\textbf{Master's Degree in Computer science } \hfill \textit{2024} \\
+\textit{University of Missouri-Kansas City} \hfill \textit{Kansas Ciyt , MO}
+
+\section{Certifications}
+\begin{itemize}[leftmargin=*, noitemsep, topsep=2pt]
+  \item 
+ 
+\end{itemize}
+
+\end{document}
+
+
+HEADING COLOR RULE:
+- Blue color RGB(0,51,102) on ONLY these 5 headings:
+  PROFESSIONAL SUMMARY, TECHNICAL SKILLS, PROFESSIONAL EXPERIENCE,
+  EDUCATION, CERTIFICATIONS
+- Use: \title format{\section}{\large\bfseries\color{primary}\uppercase}{}{0em}{}[\title rule]
+- Everything else = BLACK only. No exceptions.
+
+KEYWORD HIGHLIGHTING RULE:
+- Every bullet MUST have exactly ONE \textbf{} — no more, no less
+- ONLY highlight words taken directly from the JD
+  (tools, protocols, platforms, domain terms, certifications)
+- NEVER highlight: verbs, generic words, or anything not in the JD
+- WRONG: \textbf{Deployed} or \textbf{system} or \textbf{project}
+- CORRECT: \textbf{OSPF} or \textbf{SD-WAN} or \textbf{Python}
+- Zero or two \textbf{} in one bullet = VIOLATION
+
+
+
+JOB DESCRIPTION:
+`
+
+// ════════════════════════════════════════════════════
+//  APP LOGIC
+// ════════════════════════════════════════════════════
+let fullPrompt = '';
+let pdfBlob = null, pdfUrl = null;
+let cmInstance = null;
+
+// ── Init CodeMirror after DOM ready ──────────────────────────────────────────
+window.addEventListener('load', function() {
+  cmInstance = CodeMirror(document.getElementById('cmEditor'), {
+    mode: 'stex',
+    theme: 'dracula',
+    lineNumbers: true,
+    matchBrackets: true,
+    autoCloseBrackets: true,
+    styleActiveLine: true,
+    lineWrapping: true,
+    tabSize: 2,
+    indentWithTabs: false,
+    value: '',
+    extraKeys: {
+      'Tab': function(cm) { cm.replaceSelection('  '); }
     }
-    emps.forEach(name => {
-      const btn = document.createElement('button');
-      btn.className = 'emp-btn' + (selectedEmp === name ? ' selected' : '');
-      btn.onclick = () => selectEmp(name);
-      btn.innerHTML = `<div class="emp-avatar">${initials(name)}</div><span class="emp-name">${name}</span><button class="emp-remove" onclick="removeEmp(event,'${name}')" title="Remove">&#x2715;</button>`;
-      grid.appendChild(btn);
-    });
-  }
+  });
+  // Keep hidden textarea in sync so compile functions still work
+  cmInstance.on('change', function() {
+    document.getElementById('latexEditor').value = cmInstance.getValue();
+    document.getElementById('lcCount').textContent =
+      cmInstance.lineCount() + ' lines';
+  });
+});
 
-  function renderTabs() {
-    const emps = getEmployees();
-    const tabsEl = document.getElementById('summary-tabs');
-    tabsEl.innerHTML = '';
-    if (emps.length === 0) {
-      tabsEl.innerHTML = '<span style="font-size:13px;color:var(--text3);padding:6px 8px">No employees</span>';
-      return;
+document.getElementById('jdInput').addEventListener('input', function(){
+  document.getElementById('jdCount').textContent = this.value.length + ' chars';
+});
+
+function goStep(n) {
+  [1,2,3,4].forEach(i => {
+    document.getElementById('step'+i+'Panel').classList.remove('active');
+    document.getElementById('tab'+i).classList.remove('active');
+  });
+  document.getElementById('step'+n+'Panel').classList.add('active');
+  document.getElementById('tab'+n).classList.add('active');
+}
+
+function markDone(n) {
+  const tab = document.getElementById('tab'+n);
+  tab.classList.add('done');
+  document.getElementById('n'+n).textContent = '✓';
+}
+
+function generatePrompt() {
+  const jd = document.getElementById('jdInput').value.trim();
+  if (!jd) { toast('Paste a job description first!', 'err'); return; }
+  fullPrompt = HIDDEN_PROMPT + '\n' + jd;
+  document.getElementById('promptDisplay').textContent = fullPrompt;
+  markDone(1); goStep(2);
+  toast('✅ Prompt ready! Copy and paste into Claude AI.');
+}
+
+function copyPrompt() {
+  if (!fullPrompt) { toast('Generate prompt first!', 'err'); return; }
+  copyText(fullPrompt, '✅ Prompt copied! Paste in Claude AI.');
+  markDone(2);
+}
+
+function openClaude() {
+  window.open('https://claude.ai/new', '_blank');
+  toast('Claude AI opened in new tab!', 'inf');
+}
+
+async function pasteLatex() {
+  try {
+    const t = await navigator.clipboard.readText();
+    if (t) {
+      if (cmInstance) { cmInstance.setValue(t); cmInstance.refresh(); }
+      document.getElementById('latexEditor').value = t;
+      updateLC();
+      toast('✅ LaTeX pasted! Colors applied — easy to edit now.');
     }
-    if (!activeTab || !emps.includes(activeTab)) activeTab = emps[0];
-    emps.forEach(name => {
-      const btn = document.createElement('button');
-      btn.className = 'tab-btn' + (activeTab === name ? ' active' : '');
-      btn.textContent = name;
-      btn.onclick = () => switchTab(name);
-      tabsEl.appendChild(btn);
-    });
+  } catch {
+    if (cmInstance) cmInstance.focus();
+    toast('Press Ctrl+V inside the editor to paste', 'inf');
+  }
+}
+
+function updateLC() {
+  const lines = cmInstance
+    ? cmInstance.lineCount()
+    : document.getElementById('latexEditor').value.split('\n').length;
+  document.getElementById('lcCount').textContent = lines + ' lines';
+}
+
+function clearEditor() {
+  if (cmInstance) { cmInstance.setValue(''); }
+  document.getElementById('latexEditor').value = '';
+  updateLC();
+}
+
+// Tab handling is done by CodeMirror extraKeys config above
+
+async function compileAndGo() {
+  const latex = document.getElementById('latexEditor').value.trim();
+  if (!latex) { toast('Paste LaTeX code first!', 'err'); return; }
+  markDone(3); goStep(4);
+  await compilePDF(latex);
+}
+
+async function recompile() {
+  const latex = document.getElementById('latexEditor').value.trim();
+  if (!latex) { toast('No LaTeX found. Go back to Step 3.', 'err'); return; }
+  await compilePDF(latex);
+}
+
+async function compilePDF(latex) {
+  setStatus('loading','⏳ Compiling...'); showSpin(true);
+  document.getElementById('pdfFrame').style.display = 'none';
+  document.getElementById('pdfPlaceholder').style.display = 'flex';
+  document.getElementById('pdfPlaceholder').innerHTML = '<div class="icon">⏳</div><div>Compiling LaTeX to PDF...</div>';
+
+  const apis = [compileLatexOnline, compilePdflatex];
+  for (const api of apis) {
+    try {
+      const blob = await api(latex);
+      if (blob && blob.size > 1000) {
+        if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+        pdfBlob = blob; pdfUrl = URL.createObjectURL(blob);
+        document.getElementById('pdfFrame').src = pdfUrl;
+        document.getElementById('pdfFrame').style.display = 'block';
+        document.getElementById('pdfPlaceholder').style.display = 'none';
+        setStatus('ok','✅ PDF Ready'); showSpin(false);
+        toast('✅ PDF ready! Click Download PDF.');
+        return;
+      }
+    } catch(e) { console.warn(e); }
   }
 
-  function selectEmp(name) {
-    selectedEmp = name;
-    renderEmpGrid();
-    updateButtons();
-    updateStatus();
-  }
+  showSpin(false); setStatus('err','❌ Compile failed');
+  document.getElementById('pdfPlaceholder').innerHTML = `
+    <div class="icon">⚠️</div>
+    <div style="text-align:center;max-width:380px;color:#94a3b8;">
+      <strong style="color:#f97316;">Compiler unavailable right now.</strong><br><br>
+      Try clicking <strong>🔄 Recompile</strong> again in a moment, or check your LaTeX for errors in Step 3.
+    </div>`;
+  toast('Use Overleaf Backup button to get your PDF', 'err');
+}
 
-  function removeEmp(e, name) {
-    e.stopPropagation();
-    if (!confirm('Remove ' + name + '? Their timesheet data will stay saved.')) return;
-    let emps = getEmployees().filter(n => n !== name);
-    saveEmployees(emps);
-    if (selectedEmp === name) { selectedEmp = null; updateButtons(); document.getElementById('status-strip').classList.remove('show'); }
-    if (activeTab === name) { activeTab = emps[0] || null; }
-    renderEmpGrid();
-    renderTabs();
-    renderTable();
-  }
+async function compileLatexOnline(latex) {
+  const r = await fetch('https://latex.ytotech.com/builds/sync', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ compiler:'pdflatex', resources:[{main:true,content:latex}] })
+  });
+  if (!r.ok) throw new Error('ytotech ' + r.status);
+  const b = await r.blob();
+  if (b.type !== 'application/pdf') throw new Error('not pdf');
+  return b;
+}
 
-  function showAddForm() {
-    document.getElementById('add-form').classList.add('show');
-    document.getElementById('new-emp-input').focus();
-  }
-  function cancelAddForm() {
-    document.getElementById('add-form').classList.remove('show');
-    document.getElementById('new-emp-input').value = '';
-  }
-  function saveNewEmp() {
-    const input = document.getElementById('new-emp-input');
-    const name = input.value.trim();
-    if (!name) return;
-    const emps = getEmployees();
-    if (emps.map(n=>n.toLowerCase()).includes(name.toLowerCase())) {
-      alert(name + ' is already added!');
-      return;
-    }
-    emps.push(name);
-    saveEmployees(emps);
-    input.value = '';
-    cancelAddForm();
-    if (!activeTab) activeTab = name;
-    renderEmpGrid();
-    renderTabs();
-    renderTable();
-  }
+async function compilePdflatex(latex) {
+  const r = await fetch('https://latexonline.cc/compile?text=' + encodeURIComponent(latex) + '&command=pdflatex');
+  if (!r.ok) throw new Error('latexonline ' + r.status);
+  const b = await r.blob();
+  if (b.type !== 'application/pdf') throw new Error('not pdf');
+  return b;
+}
 
-  function updateButtons() {
-    if (!selectedEmp) {
-      document.getElementById('btn-in').disabled = true;
-      document.getElementById('btn-out').disabled = true;
-      return;
-    }
-    const state = getClockState();
-    const active = state[selectedEmp] && state[selectedEmp].in && !state[selectedEmp].out;
-    document.getElementById('btn-in').disabled = !!active;
-    document.getElementById('btn-out').disabled = !active;
-  }
+function downloadPDF() {
+  if (!pdfBlob) { toast('No PDF yet. Click Recompile.', 'err'); return; }
+  const name = (document.getElementById('filenameInput').value.trim() || 'Resume') + '.pdf';
+  const a = document.createElement('a');
+  a.href = pdfUrl; a.download = name; a.click();
+  toast('✅ Downloaded as ' + name);
+}
 
-  function updateStatus() {
-    if (!selectedEmp) return;
-    const state = getClockState();
-    const s = state[selectedEmp];
-    const strip = document.getElementById('status-strip');
-    const txt = document.getElementById('status-text');
-    if (s && s.in && !s.out) {
-      const dur = fmtHours(Date.now() - s.in);
-      txt.textContent = selectedEmp + ' clocked in at ' + fmtTime(s.in) + '  ·  ' + dur + ' elapsed';
-      strip.classList.add('show');
-    } else {
-      strip.classList.remove('show');
-    }
-  }
+function setStatus(t, txt) {
+  const el = document.getElementById('statusPill');
+  el.textContent = txt;
+  el.className = 'status-pill ' + (t==='ok'?'ok':t==='err'?'err':'loading');
+}
+function showSpin(v) { document.getElementById('spin').style.display = v?'block':'none'; }
 
-  function clockIn() {
-    if (!selectedEmp) return;
-    const state = getClockState();
-    state[selectedEmp] = { in: Date.now(), out: null };
-    saveClockState(state);
-    updateButtons(); updateStatus(); renderTable();
-  }
+function copyText(text, msg) {
+  navigator.clipboard.writeText(text).then(()=>toast(msg)).catch(()=>{
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast(msg);
+  });
+}
 
-  function clockOut() {
-    if (!selectedEmp) return;
-    const state = getClockState();
-    if (!state[selectedEmp] || !state[selectedEmp].in) return;
-    const entry = { employee: selectedEmp, date: new Date().toDateString(), in: state[selectedEmp].in, out: Date.now(), id: Date.now() + Math.random() };
-    const records = getRecords();
-    records.push(entry);
-    saveRecords(records);
-    state[selectedEmp] = {};
-    saveClockState(state);
-    updateButtons(); updateStatus(); renderTable();
-  }
-
-  function switchTab(emp) {
-    activeTab = emp;
-    renderTabs();
-    renderTable();
-  }
-
-  function changeWeek(dir) { weekOffset += dir; renderTable(); }
-
-  function deleteEntry(id) {
-    saveRecords(getRecords().filter(r => r.id !== id));
-    renderTable();
-  }
-
-  function clearWeek() {
-    if (!activeTab) return;
-    if (!confirm('Clear all entries for ' + activeTab + ' this week?')) return;
-    const range = getWeekRange(weekOffset);
-    saveRecords(getRecords().filter(r => {
-      if (r.employee !== activeTab) return true;
-      const d = new Date(r.in);
-      return d < range.start || d > range.end;
-    }));
-    renderTable();
-  }
-
-  function getWeekRange(offset) {
-    const now = new Date();
-    const day = now.getDay();
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - (day === 0 ? 6 : day - 1) + offset * 7);
-    monday.setHours(0,0,0,0);
-    const sunday = new Date(monday);
-    sunday.setDate(monday.getDate() + 6);
-    sunday.setHours(23,59,59,999);
-    return { start: monday, end: sunday };
-  }
-
-  function fmtDate(ts) { return new Date(ts).toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }); }
-  function fmtTime(ts) { return new Date(ts).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' }); }
-  function fmtHours(ms) {
-    const totalMins = Math.round(ms / 60000);
-    const h = Math.floor(totalMins / 60);
-    const m = totalMins % 60;
-    if (h === 0) return m + 'm';
-    return m > 0 ? h + 'h ' + m + 'm' : h + 'h';
-  }
-
-  function renderTable() {
-    if (!activeTab) {
-      document.getElementById('entries-body').innerHTML = '<tr><td colspan="5"><div class="empty-state">Add an employee to get started</div></td></tr>';
-      document.getElementById('total-footer').style.display = 'none';
-      document.getElementById('stats-row').style.display = 'none';
-      return;
-    }
-    const range = getWeekRange(weekOffset);
-    const s = range.start, e = range.end;
-    document.getElementById('week-label').textContent =
-      s.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ' – ' +
-      e.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
-
-    const records = getRecords()
-      .filter(r => r.employee === activeTab && new Date(r.in) >= s && new Date(r.in) <= e)
-      .sort((a, b) => a.in - b.in);
-
-    const tbody = document.getElementById('entries-body');
-    tbody.innerHTML = '';
-
-    if (records.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">&#128197;</div>No entries this week</div></td></tr>';
-      document.getElementById('total-footer').style.display = 'none';
-      document.getElementById('stats-row').style.display = 'none';
-      return;
-    }
-
-    let totalMs = 0;
-    const days = new Set();
-    records.forEach(r => {
-      const ms = r.out ? r.out - r.in : 0;
-      totalMs += ms;
-      days.add(new Date(r.in).toDateString());
-      const tr = document.createElement('tr');
-      tr.innerHTML = '<td>' + fmtDate(r.in) + '</td><td>' + fmtTime(r.in) + '</td><td>' + (r.out ? fmtTime(r.out) : '<span class="badge badge-active">Active</span>') + '</td><td>' + (r.out ? fmtHours(r.out - r.in) : '—') + '</td><td><button class="del-btn" onclick="deleteEntry(' + r.id + ')" title="Remove">&#x2715;</button></td>';
-      tbody.appendChild(tr);
-    });
-
-    document.getElementById('stats-row').style.display = 'grid';
-    document.getElementById('stat-hours').innerHTML = (totalMs/3600000).toFixed(1) + '<span class="stat-box-unit">h</span>';
-    document.getElementById('stat-days').innerHTML = days.size + '<span class="stat-box-unit">days</span>';
-    const footer = document.getElementById('total-footer');
-    footer.style.display = 'flex';
-    document.getElementById('total-val').textContent = fmtHours(totalMs);
-  }
-
-  function updateClock() {
-    const now = new Date();
-    document.getElementById('live-clock').textContent = now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
-    document.getElementById('live-date').textContent = now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
-  }
-
-  // Init
-  updateClock();
-  setInterval(updateClock, 1000);
-  setInterval(() => { if (selectedEmp) updateStatus(); }, 30000);
-
-  const emps = getEmployees();
-  activeTab = emps[0] || null;
-  renderEmpGrid();
-  renderTabs();
-  renderTable();
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type?' '+type:'');
+  setTimeout(()=>el.classList.remove('show'), 3500);
+}
 </script>
 </body>
 </html>
+f
